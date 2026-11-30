@@ -10,8 +10,13 @@ import { useWorkspace, WorkspacePreferences } from './components/WorkspacePrefer
 import QuickSetup from './components/QuickSetup'
 
 function WorkspaceShell() {
-    const { profile, ready, error } = useWorkspace()
+    const { profile, ready, error, retry } = useWorkspace()
     if (IS_NATIVE && !ready) return <div className="loading-state" role="status">Opening your workspace…</div>
+    if (IS_NATIVE && error) return <div className="loading-state" role="alert">
+        <h1>Couldn’t open your workspace</h1>
+        <p>{error}</p>
+        <button type="button" className="btn btn-primary" onClick={retry}>Try again</button>
+    </div>
     if (IS_NATIVE && ready && !error && !profile.onboarding_completed) return <QuickSetup />
     return <div className="app-container"><Navbar /><div className="content-container"><AppRoutes /></div></div>
 }

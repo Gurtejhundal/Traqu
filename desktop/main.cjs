@@ -203,10 +203,12 @@ async function launch() {
     } finally { printWindow.destroy(); }
   });
   await createWindow().loadFile(path.join(__dirname, 'splash.html'));
+  log.write('Starting local service\n');
   backend = await startBackend({
     packaged: app.isPackaged, resourcesPath: process.resourcesPath, root, dataDir, log,
     onExit: () => { if (!starting && !quitting) fail(new Error('The local service stopped unexpectedly. Reopen Traqu. Your saved roadmaps remain in the data folder.')); },
   });
+  log.write('Local service ready\n');
   if (quitting) { await backend.stop(); return; }
   // Copy buttons need sanitized clipboard writes. Keep reads and all other
   // permissions denied, and accept writes only from the private workspace.
@@ -235,7 +237,10 @@ async function launch() {
       const data=await response.json();if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Could not save a recovery backup.');return data;
     }});
   const automaticBackup=()=>recovery.save().catch(error=>log?.write(`Backup: ${error.message}\n`));
-  await automaticBackup();
+  // Optional background work must not hold the workspace on its splash screen.
+  starting = false;
+  if (window && !window.isDestroyed()) await window.loadURL(backend.origin);
+  automaticBackup();
   backupTimer=setInterval(automaticBackup,30000);
   session.defaultSession.webRequest.onCompleted(details=>{
     if(isWorkspaceURL(details.url,backend.origin)&&['POST','PUT','PATCH','DELETE'].includes(details.method)&&details.statusCode>=200&&details.statusCode<300){
@@ -258,9 +263,7 @@ async function launch() {
   });
   const checkReminder = () => reminderTick().catch(error => log?.write(`Reminder: ${error.message}\n`));
   reminderTimer = setInterval(checkReminder, 30000);
-  await checkReminder();
-  starting = false;
-  if (window && !window.isDestroyed()) await window.loadURL(backend.origin);
+  checkReminder();
   app.on('activate', () => {
     if (!window) { createWindow(); navigate('/'); }
     else window.show();

@@ -14,7 +14,7 @@ export function WorkspacePreferences({ children }) {
     useEffect(() => {
         const controller = new AbortController()
         setReady(false)
-        axios.get(`${API_URL}/profile`, { signal: controller.signal })
+        axios.get(`${API_URL}/profile`, { signal: controller.signal, timeout: 15000 })
             .then(({ data }) => { setProfile({ ...defaults, ...data }); setError('') })
             .catch(err => { if (!axios.isCancel(err)) setError('Profile settings are unavailable. Check the workspace connection and try again.') })
             .finally(() => { if (!controller.signal.aborted) setReady(true) })
